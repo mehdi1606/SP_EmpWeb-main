@@ -1,0 +1,376 @@
+﻿@model SP_Emp.Models.Planning
+
+@{
+    ViewData["Title"] = "Créer Planning";
+}
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2><i class="fas fa-calendar-plus"></i> Pointage d'Horaire</h2>
+            <hr />
+        </div>
+    </div>
+
+    <!-- Afficher les erreurs de validation -->
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            <h4>⚠️ Erreurs:</h4>
+            <ul>
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@error.ErrorMessage</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <!-- Formulaire -->
+    <form asp-action="Create" method="post" id="planningForm">
+        @Html.AntiForgeryToken()
+
+        <!-- Section Dates et Heures -->
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-calendar"></i> Période et Horaires
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label asp-for="Date_Debut" class="form-label">Date Début <span class="text-danger">*</span></label>
+                        <input asp-for="Date_Debut" class="form-control" type="date" required />
+                        <span asp-validation-for="Date_Debut" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Date_Fin" class="form-label">Date Fin <span class="text-danger">*</span></label>
+                        <input asp-for="Date_Fin" class="form-control" type="date" required />
+                        <span asp-validation-for="Date_Fin" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Heure_Debut" class="form-label">Heure Début <span class="text-danger">*</span></label>
+                        <input asp-for="Heure_Debut" class="form-control" type="time" required />
+                        <span asp-validation-for="Heure_Debut" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Heure_Fin" class="form-label">Heure Fin <span class="text-danger">*</span></label>
+                        <input asp-for="Heure_Fin" class="form-control" type="time" required />
+                        <span asp-validation-for="Heure_Fin" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Configuration -->
+        <div class="card mb-3">
+            <div class="card-header bg-info text-white">
+                <i class="fas fa-cog"></i> Configuration
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label asp-for="Nb_Heure" class="form-label">Nombre d'Heures <span class="text-danger">*</span></label>
+                        <input asp-for="Nb_Heure" class="form-control" type="number" step="0.01" required />
+                        <span asp-validation-for="Nb_Heure" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Pourcentage" class="form-label">Pourcentage <span class="text-danger">*</span></label>
+                        <input asp-for="Pourcentage" class="form-control" type="number" value="100" min="0" max="200" required />
+                        <span asp-validation-for="Pourcentage" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Type" class="form-label">Type <span class="text-danger">*</span></label>
+                        <select asp-for="Type" class="form-select" asp-items="ViewBag.Type" required>
+                            <option value="">-- Sélectionner --</option>
+                        </select>
+                        <span asp-validation-for="Type" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Dept" class="form-label">Département <span class="text-danger">*</span></label>
+                        <select asp-for="Dept" class="form-select" asp-items="ViewBag.Dept" required>
+                            <option value="">-- Sélectionner --</option>
+                        </select>
+                        <span asp-validation-for="Dept" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Categorie" class="form-label">Catégorie <span class="text-danger">*</span></label>
+                        <select asp-for="Categorie" class="form-select" asp-items="ViewBag.Categorie" required>
+                            <option value="">-- Sélectionner --</option>
+                        </select>
+                        <span asp-validation-for="Categorie" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Demandeur" class="form-label">Demandeur <span class="text-danger">*</span></label>
+                        <input asp-for="Demandeur" class="form-control" required />
+                        <span asp-validation-for="Demandeur" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <label asp-for="Motif" class="form-label">Description du Motif <span class="text-danger">*</span></label>
+                        <textarea asp-for="Motif" class="form-control" rows="3" required></textarea>
+                        <span asp-validation-for="Motif" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Employés -->
+        <div class="card mb-3">
+            <div class="card-header bg-success text-white">
+                <i class="fas fa-users"></i> Assigner les Employés
+            </div>
+            <div class="card-body">
+                <div id="employeeError" class="alert alert-danger" style="display:none;"></div>
+
+                <!-- Dual Listbox -->
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-primary text-white py-2">
+                                <span>Employés Disponibles</span>
+                                <span class="badge bg-light text-primary float-end" id="availableCount">0</span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="p-2 border-bottom">
+                                    <input type="text" class="form-control form-control-sm search-available" placeholder="Rechercher...">
+                                </div>
+                                <select multiple class="form-select available-list" size="10" style="border:none;">
+                                    @if (ViewBag.AvailableEmployees != null)
+                                    {
+                                        foreach (var emp in ViewBag.AvailableEmployees as IEnumerable<Employee>)
+                                        {
+                                            <option value="@emp.Mat">@emp.FullName</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2 d-flex flex-column justify-content-center align-items-center">
+                        <button type="button" class="btn btn-outline-primary mb-2 add-btn w-100">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary mb-2 add-all-btn w-100">
+                            <i class="fas fa-forward"></i>
+                        </button>
+                        <div class="my-2"></div>
+                        <button type="button" class="btn btn-outline-secondary mb-2 remove-btn w-100">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary remove-all-btn w-100">
+                            <i class="fas fa-backward"></i>
+                        </button>
+                    </div>
+
+                    <div class="col-md-5">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-success text-white py-2">
+                                <span>Employés Sélectionnés</span>
+                                <span class="badge bg-light text-success float-end" id="selectedCount">0</span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="p-2 border-bottom">
+                                    <input type="text" class="form-control form-control-sm search-selected" placeholder="Rechercher...">
+                                </div>
+                                <select multiple class="form-select selected-list" name="SelectedEmployees" size="10" style="border:none;">
+                                    @if (ViewBag.SelectedEmployees != null)
+                                    {
+                                        foreach (var emp in ViewBag.SelectedEmployees as IEnumerable<Employee>)
+                                        {
+                                            <option value="@emp.Mat" selected>@emp.FullName</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Résumé -->
+        <div class="card mb-3">
+            <div class="card-header bg-warning">
+                <i class="fas fa-calculator"></i> Résumé Automatique
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">Nombre d'Employés</label>
+                        <input type="text" class="form-control bg-warning bg-opacity-25" id="nbEmployees" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Total des Heures</label>
+                        <input type="text" class="form-control bg-info bg-opacity-25" id="sommeHeures" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Prévision Total</label>
+                        <input type="text" class="form-control bg-success bg-opacity-25" id="previsionDisplay" readonly />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Boutons -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> Sauvegarder
+                </button>
+                <a asp-action="Index" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-arrow-left"></i> Annuler
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function() {
+            console.log('✅ Page chargée');
+
+            // ============================================
+            // DUAL LISTBOX FUNCTIONS
+            // ============================================
+            function updateCounts() {
+                $('#availableCount').text($('.available-list option').length);
+                $('#selectedCount').text($('.selected-list option').length);
+            }
+
+            $('.add-btn').click(function() {
+                $('.available-list option:selected').appendTo('.selected-list');
+                updateCounts();
+                calculateAll();
+            });
+
+            $('.add-all-btn').click(function() {
+                $('.available-list option').appendTo('.selected-list');
+                updateCounts();
+                calculateAll();
+            });
+
+            $('.remove-btn').click(function() {
+                $('.selected-list option:selected').appendTo('.available-list');
+                updateCounts();
+                calculateAll();
+            });
+
+            $('.remove-all-btn').click(function() {
+                $('.selected-list option').appendTo('.available-list');
+                updateCounts();
+                calculateAll();
+            });
+
+            $('.search-available').on('keyup', function() {
+                var val = $(this).val().toLowerCase();
+                $('.available-list option').filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(val) > -1);
+                });
+            });
+
+            $('.search-selected').on('keyup', function() {
+                var val = $(this).val().toLowerCase();
+                $('.selected-list option').filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(val) > -1);
+                });
+            });
+
+            // ============================================
+            // CALCULATIONS
+            // ============================================
+            function calculateAll() {
+                const empCount = $('.selected-list option').length;
+                const nbHeure = parseFloat($('#Nb_Heure').val()) || 0;
+                const pourcentage = parseFloat($('#Pourcentage').val()) || 100;
+
+                const totalHr = (nbHeure * empCount).toFixed(2);
+                const prevision = (totalHr * pourcentage / 100).toFixed(2);
+
+                $('#nbEmployees').val(empCount);
+                $('#sommeHeures').val(totalHr + ' h');
+                $('#previsionDisplay').val(prevision + ' h');
+            }
+
+            updateCounts();
+            calculateAll();
+
+            $('#Nb_Heure, #Pourcentage').on('input change', calculateAll);
+
+            // ============================================
+            // AUTO CALCULATE HOURS FROM DATES
+            // ============================================
+            function autoCalculateHours() {
+                const d1 = $('#Date_Debut').val();
+                const d2 = $('#Date_Fin').val();
+                const h1 = $('#Heure_Debut').val();
+                const h2 = $('#Heure_Fin').val();
+
+                if (d1 && d2 && h1 && h2) {
+                    const start = new Date(d1 + 'T' + h1);
+                    const end = new Date(d2 + 'T' + h2);
+                    const hours = ((end - start) / 3600000).toFixed(2);
+
+                    if (hours > 0) {
+                        $('#Nb_Heure').val(hours);
+                        calculateAll();
+                    }
+                }
+            }
+
+            $('#Date_Debut, #Date_Fin, #Heure_Debut, #Heure_Fin').change(autoCalculateHours);
+
+            // ============================================
+            // FORM SUBMISSION
+            // ============================================
+            $('#planningForm').submit(function(e) {
+                console.log('🚀 Form submit');
+
+                const empCount = $('.selected-list option').length;
+                console.log('👥 Employés sélectionnés:', empCount);
+
+                if (empCount === 0) {
+                    e.preventDefault();
+                    $('#employeeError').show().text('⚠️ Veuillez sélectionner au moins un employé');
+                    $('html, body').animate({ scrollTop: $('#employeeError').offset().top - 100 }, 300);
+                    return false;
+                }
+
+                $('#employeeError').hide();
+
+                // CRITICAL: Select all options before submit
+                $('.selected-list option').prop('selected', true);
+
+                console.log('✅ Soumission en cours...');
+                return true;
+            });
+
+            console.log('✅ Initialisation terminée');
+        });
+    </script>
+
+    <style>
+        .available-list, .selected-list {
+            height: 300px !important;
+        }
+
+            .available-list option, .selected-list option {
+                padding: 8px;
+                cursor: pointer;
+            }
+
+                .available-list option:hover, .selected-list option:hover {
+                    background-color: #e9ecef;
+                }
+    </style>
+}

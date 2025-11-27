@@ -1,0 +1,138 @@
+﻿@{
+    var availableEmployees = ViewBag.AvailableEmployees as IEnumerable<Employee> ?? Enumerable.Empty<Employee>();
+    var selectedEmployees = ViewBag.SelectedEmployees as IEnumerable<Employee> ?? Enumerable.Empty<Employee>();
+}
+
+<div class="dual-listbox-container">
+    <div class="row g-3">
+        <!-- Available Employees -->
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
+                    <span>Employés Disponibles</span>
+                    <span class="badge bg-light text-primary">@availableEmployees.Count()</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="p-2 border-bottom">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="fas fa-search text-muted"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0 search-available" placeholder="Rechercher...">
+                        </div>
+                    </div>
+                    <select multiple class="form-control available-list" size="8">
+                        @foreach (var emp in availableEmployees)
+                        {
+                            <option value="@emp.Mat">@emp.FullName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transfer Controls -->
+        <div class="col-md-2 d-flex flex-column justify-content-center align-items-center">
+            <button type="button" class="btn btn-outline-primary mb-2 add-btn w-100 d-flex align-items-center justify-content-center">
+                <i class="fas fa-chevron-right me-1"></i> Sélectionner
+            </button>
+            <button type="button" class="btn btn-outline-primary mb-2 add-all-btn w-100 d-flex align-items-center justify-content-center">
+                <i class="fas fa-forward me-1"></i> Tous
+            </button>
+            <div class="my-2"></div>
+            <button type="button" class="btn btn-outline-secondary mb-2 remove-btn w-100 d-flex align-items-center justify-content-center">
+                <i class="fas fa-chevron-left me-1"></i> Retirer
+            </button>
+            <button type="button" class="btn btn-outline-secondary remove-all-btn w-100 d-flex align-items-center justify-content-center">
+                <i class="fas fa-backward me-1"></i> Tous
+            </button>
+        </div>
+
+        <!-- Selected Employees -->
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-success text-white py-2 d-flex justify-content-between align-items-center">
+                    <span>Employés Sélectionnés</span>
+                    <span class="badge bg-light text-success">@selectedEmployees.Count()</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="p-2 border-bottom">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="fas fa-search text-muted"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0 search-selected" placeholder="Rechercher...">
+                        </div>
+                    </div>
+                    <select multiple class="form-control selected-list" name="SelectedEmployees" size="8">
+                        @foreach (var emp in selectedEmployees)
+                        {
+                            <option value="@emp.Mat" selected>@emp.FullName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(function() {
+        // Add single
+        $('.add-btn').click(function() {
+            $('.available-list option:selected').appendTo('.selected-list');
+        });
+
+        // Add all
+        $('.add-all-btn').click(function() {
+            $('.available-list option').appendTo('.selected-list');
+        });
+
+        // Remove single
+        $('.remove-btn').click(function() {
+            $('.selected-list option:selected').appendTo('.available-list');
+        });
+
+        // Remove all
+        $('.remove-all-btn').click(function() {
+            $('.selected-list option').appendTo('.available-list');
+        });
+
+        // Search available
+        $('.search-available').on('keyup', function() {
+            var value = $(this).val().toLowerCase();
+            $('.available-list option').filter(function() {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            });
+        });
+
+        // Search selected
+        $('.search-selected').on('keyup', function() {
+            var value = $(this).val().toLowerCase();
+            $('.selected-list option').filter(function() {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            });
+        });
+
+        // Ensure selected items are submitted
+        $('form').submit(function() {
+            $('.selected-list option').prop('selected', true);
+        });
+    });
+</script>
+
+<style>
+    .dual-listbox-container select {
+        height: 200px;
+        width: 100%;
+    }
+
+    .dual-listbox-container .btn {
+        width: 100%;
+    }
+
+    .available-list, .selected-list {
+        border: 1px solid #ced4da;
+        border-radius: 0.25rem;
+    }
+</style>
