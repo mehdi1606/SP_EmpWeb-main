@@ -52,11 +52,13 @@ namespace SP_Emp.Controllers
         }
 
         // GET: Plannings/Create
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(string id)
         {
+            Planning p = new Planning();
+            p.Type = id;
             await PopulateDropdowns();
             await PopulateDualListbox(null);
-            return View();
+            return View(p);
         }
 
         // POST: Plannings/Create

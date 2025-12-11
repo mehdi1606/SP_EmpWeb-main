@@ -70,12 +70,21 @@
                 <div class="row mb-3">
                     <div class="col-md-3">
                         <label asp-for="Nb_Heure" class="form-label">Nombre d'Heures <span class="text-danger">*</span></label>
-                        <input asp-for="Nb_Heure" class="form-control" type="number" step="0.01" required />
+                        <!-- Saisie au format H:MM (ex: 1:00, 1:30) -->
+                        <input asp-for="Nb_Heure" class="form-control" type="text" required />
                         <span asp-validation-for="Nb_Heure" class="text-danger"></span>
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Pourcentage" class="form-label">Pourcentage <span class="text-danger">*</span></label>
-                        <input asp-for="Pourcentage" class="form-control" type="number" value="100" min="0" max="200" required />
+                        <select asp-for="Pourcentage" class="form-select" required>
+                            <option value="0">0</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="75">75</option>
+                            <option value="100" selected>100</option>
+                            <option value="150">150</option>
+                            <option value="200">200</option>
+                        </select>
                         <span asp-validation-for="Pourcentage" class="text-danger"></span>
                     </div>
                     <div class="col-md-3">
@@ -95,7 +104,7 @@
                 </div>
 
                 <div class="row mb-3">
-                    <div class="col-md-6">
+                    <div class="col-md-6 d-none">
                         <label asp-for="Categorie" class="form-label">Catégorie <span class="text-danger">*</span></label>
                         <select asp-for="Categorie" class="form-select" asp-items="ViewBag.Categorie" required>
                             <option value="">-- Sélectionner --</option>
@@ -131,9 +140,17 @@
                 <div class="row g-3">
                     <div class="col-md-5">
                         <div class="card border-0 shadow-sm">
-                            <div class="card-header bg-primary text-white py-2">
-                                <span>Employés Disponibles</span>
-                                <span class="badge bg-light text-primary float-end" id="availableCount">0</span>
+                            <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span>Employés Disponibles</span>
+                                    <span class="badge bg-light text-primary ms-2" id="availableCount">0</span>
+                                </div>
+                                <div>
+                                    <button type="button" class="btn btn-sm btn-light text-primary me-2" id="btnImportEmployees">
+                                        <i class="fas fa-file-import"></i> Importer
+                                    </button>
+                                    <input type="file" id="importEmployeesFile" accept=".xlsx,.xls" style="display:none;" />
+                                </div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="p-2 border-bottom">
@@ -144,7 +161,10 @@
                                     {
                                         foreach (var emp in ViewBag.AvailableEmployees as IEnumerable<Employee>)
                                         {
-                                            <option value="@emp.Mat">@emp.FullName</option>
+                                            var formattedMat = emp.Mat.ToString().PadLeft(6, '0');
+                                            <option value="@emp.Mat" data-mat="@formattedMat" data-name="@emp.FullName">
+                                                @formattedMat - @emp.FullName
+                                            </option>
                                         }
                                     }
                                 </select>
@@ -236,6 +256,9 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 
+    <!-- Librairie pour lire les fichiers Excel côté client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
     <script>
         $(document).ready(function() {
             console.log('✅ Page chargée');
@@ -243,10 +266,76 @@
             // ============================================
             // DUAL LISTBOX FUNCTIONS
             // ============================================
+            // Met à jour l'affichage "Matricule (6 chiffres) - Nom" dans la liste des employés disponibles
+            function updateAvailableSerials() {
+                $('.available-list option').each(function (idx) {
+                    let mat = $(this).data('mat') || $(this).val();
+                    mat = mat.toString().padStart(6, '0');
+                    const name = $(this).data('name') || $(this).text();
+                    $(this).data('mat', mat);
+                    $(this).data('name', name);
+                    $(this).text(mat + ' - ' + name);
+                });
+            }
+
             function updateCounts() {
                 $('#availableCount').text($('.available-list option').length);
                 $('#selectedCount').text($('.selected-list option').length);
+                updateAvailableSerials();
             }
+
+            // Importer des employés depuis un fichier Excel (format: Mat dans la 1ère colonne, Nom complet dans la 2ème)
+            $('#btnImportEmployees').on('click', function () {
+                $('#importEmployeesFile').click();
+            });
+
+            $('#importEmployeesFile').on('change', function (e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function (evt) {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+
+                    // On prend la première feuille
+                    const firstSheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[firstSheetName];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }); // tableau de lignes
+
+                    rows.forEach(row => {
+                        if (!row || row.length === 0) return;
+
+                        let mat = (row[0] || '').toString().trim();
+                        const name = (row[1] || '').toString().trim();
+
+                        if (!mat || !name) return;
+
+                        // Matricule à 6 chiffres pour l'affichage / data
+                        const paddedMat = mat.toString().padStart(6, '0');
+
+                        // Éviter les doublons (même Mat déjà dans la liste disponible ou sélectionnée)
+                        const exists = $('.available-list option[value="' + mat + '"], .selected-list option[value="' + mat + '"]').length > 0;
+                        if (!exists) {
+                            $('.available-list').append(
+                                $('<option>', {
+                                    value: mat,
+                                    text: name,
+                                    'data-mat': paddedMat,
+                                    'data-name': name
+                                })
+                            );
+                        }
+                    });
+
+                    updateCounts();
+                };
+
+                reader.readAsArrayBuffer(file);
+
+                // Réinitialiser pour permettre un nouvel import avec le même fichier si besoin
+                $(this).val('');
+            });
 
             $('.add-btn').click(function() {
                 $('.available-list option:selected').appendTo('.selected-list');
@@ -289,9 +378,37 @@
             // ============================================
             // CALCULATIONS
             // ============================================
+            // Convertit "H:MM" ou "H,MM"/"H.MM" vers heures décimales
+            function parseHoursInput(value) {
+                if (!value) return 0;
+                value = value.toString().trim();
+
+                // Format H:MM
+                if (value.includes(':')) {
+                    const parts = value.split(':');
+                    const h = parseInt(parts[0]) || 0;
+                    const m = parseInt(parts[1]) || 0;
+                    return h + (m / 60);
+                }
+
+                // Format décimal avec virgule ou point
+                value = value.replace(',', '.');
+                const num = parseFloat(value);
+                return isNaN(num) ? 0 : num;
+            }
+
+            // Convertit heures décimales en "H:MM"
+            function formatHours(value) {
+                if (!value || isNaN(value)) return '';
+                const totalMinutes = Math.round(value * 60);
+                const h = Math.floor(totalMinutes / 60);
+                const m = totalMinutes % 60;
+                return h + ':' + (m < 10 ? '0' + m : m);
+            }
+
             function calculateAll() {
                 const empCount = $('.selected-list option').length;
-                const nbHeure = parseFloat($('#Nb_Heure').val()) || 0;
+                const nbHeure = parseHoursInput($('#Nb_Heure').val());
                 const pourcentage = parseFloat($('#Pourcentage').val()) || 100;
 
                 const totalHr = (nbHeure * empCount).toFixed(2);
@@ -319,10 +436,10 @@
                 if (d1 && d2 && h1 && h2) {
                     const start = new Date(d1 + 'T' + h1);
                     const end = new Date(d2 + 'T' + h2);
-                    const hours = ((end - start) / 3600000).toFixed(2);
+                    const hoursDecimal = (end - start) / 3600000;
 
-                    if (hours > 0) {
-                        $('#Nb_Heure').val(hours);
+                    if (hoursDecimal > 0) {
+                        $('#Nb_Heure').val(formatHours(hoursDecimal));
                         calculateAll();
                     }
                 }
@@ -361,7 +478,7 @@
 
     <style>
         .available-list, .selected-list {
-            height: 300px !important;
+            height: 300px !important;s
         }
 
             .available-list option, .selected-list option {

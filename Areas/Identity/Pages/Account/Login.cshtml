@@ -1,0 +1,108 @@
+@page
+@model SP_Emp.Areas.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Connexion";
+    Layout = "/Views/Shared/_AuthLayout.cshtml";
+}
+
+<div class="login-wrapper d-flex align-items-center justify-content-center">
+    <div class="login-card shadow-sm">
+        <div class="login-header text-center">
+            <div class="login-icon mb-3">
+                <span class="bi bi-person-circle"></span>
+            </div>
+            <h2 class="mb-1">Connexion</h2>
+            <p class="text-muted mb-0">Accédez à votre espace employé</p>
+        </div>
+
+        <form id="account" method="post" class="mt-4">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Input.UserName" class="form-label"></label>
+                <input asp-for="Input.UserName" class="form-control" autocomplete="username" placeholder="Nom d'utilisateur" />
+                <span asp-validation-for="Input.UserName" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Input.Password" class="form-label"></label>
+                <input asp-for="Input.Password" class="form-control" autocomplete="current-password" placeholder="Mot de passe" />
+                <span asp-validation-for="Input.Password" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4 remember-toggle">
+                <span class="form-text m-0">Mémoriser la session</span>
+                <div>
+                    <input type="checkbox"
+                           id="rememberMeToggle"
+                           name="Input.RememberMe"
+                           class="btn-check"
+                           autocomplete="off" />
+                    <label class="btn btn-sm toggle-btn" for="rememberMeToggle" title="Se souvenir de moi">
+                        ✓
+                    </label>
+                </div>
+            </div>
+
+            <button id="login-submit" type="submit" class="btn btn-primary w-100 mb-2">Se connecter</button>
+
+            <div class="text-center mt-2">
+                <a href="~/Identity/Account/ForgotPassword" class="small text-decoration-none">
+                    Mot de passe oublié ?
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+<style>
+    .login-card {
+        width: 100%;
+        max-width: 520px;
+        background-color: #ffffff;
+        border-radius: 14px;
+        padding: 2.8rem 3rem;
+        border: 1px solid #e5e5e5;
+    }
+
+    .login-header h2 {
+        font-weight: 600;
+    }
+
+    .login-icon span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0d6efd, #4dabf7);
+        color: #fff;
+        font-size: 28px;
+    }
+
+    .remember-toggle .toggle-btn {
+        background-color: #f7f7f7;
+        border: 1px solid #d0d0d0;
+        color: #555;
+        transition: all .2s ease;
+    }
+
+        .remember-toggle .toggle-btn:hover {
+            background-color: #e2e6ea;
+            color: #333;
+        }
+
+    .remember-toggle .btn-check:checked + .toggle-btn {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: #fff;
+        box-shadow: 0 0.2rem 0.4rem rgba(13, 110, 253, 0.3);
+    }
+</style>
+
+
